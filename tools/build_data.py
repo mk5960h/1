@@ -9,12 +9,14 @@ basis[{ref, quote}], status, check_reason}.
 import json
 import sys
 
-qpath, out, *expl_paths = sys.argv[1:]
+qpath, out, *paths = sys.argv[1:]
 questions = json.load(open(qpath, encoding='utf-8'))
-expl = {}
-for p in expl_paths:
-    for e in json.load(open(p, encoding='utf-8')):
-        expl[e['id']] = e
+expl, revs = {}, {}
+for p in paths:
+    # "rev:<file>" = questions rewritten to match the current regulation
+    target = revs if p.startswith('rev:') else expl
+    for e in json.load(open(p[4:] if p.startswith('rev:') else p, encoding='utf-8')):
+        target[e['id']] = e
 
 NATIONAL = {  # 국가 법령 (나머지 과목은 LH 사규)
     '개인정보보호법', '건설산업기본법', '건축법', '공간정보의 구축 및 관리 등에 관한 법률',
@@ -33,15 +35,24 @@ for q in questions:
     item['hint'] = q['hint'].strip()
     e = expl.get(q['id'])
     if e:
-        if str(e.get('answer')) != q['answer']:
+        if str(e.get('answer')) != q['answer'] and q['id'] not in revs:
             mismatched.append(q['id'])
         item['ex'] = {k: e.get(k) for k in ('explanation', 'choice_notes', 'basis', 'source', 'status', 'check_reason')}
+    r = revs.get(q['id'])
+    if r:
+        item['orig'] = {k: item[k] for k in ('q', 'box', 'choices', 'answer')}
+        item['orig']['reason'] = (item.get('ex') or {}).get('check_reason', '')
+        item.update(q=r['q'], box=(r.get('box') or '').strip(), choices=r['choices'], answer=str(r['answer']))
+        item['ex'] = {k: r.get(k) for k in ('explanation', 'choice_notes', 'basis', 'source')}
+        item['ex'].update(status='revised', check_reason='')
+        item['rev'] = {k: r.get(k) for k in ('change_type', 'change_summary', 'changed_parts')}
     data.append(item)
 
 with open(out, 'w', encoding='utf-8') as f:
     f.write('[\n' + ',\n'.join(json.dumps(d, ensure_ascii=False) for d in data) + '\n]\n')
 n_ex = sum(1 for d in data if 'ex' in d)
 n_check = sum(1 for d in data if d.get('ex', {}).get('status') == 'check')
-print(f'{len(data)} questions, {n_ex} with explanations, {n_check} flagged for review')
+n_rev = sum(1 for d in data if 'rev' in d)
+print(f'{len(data)} questions, {n_ex} with explanations, {n_check} flagged for review, {n_rev} revised')
 if mismatched:
     print('answer key mismatch (explanation file vs bank):', ', '.join(mismatched))
