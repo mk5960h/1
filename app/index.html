@@ -113,7 +113,7 @@ table.changes a { color: var(--accent); font-weight: 600; }
       <div class="seg" role="group" aria-label="보기 범위">
         <button id="f-all" aria-pressed="false">전체</button>
         <button id="f-expl" aria-pressed="true">해설 있음</button>
-        <button id="f-check" aria-pressed="false">확인 필요</button>
+        <button id="f-check" aria-pressed="false">미완성</button>
         <button id="f-rev" aria-pressed="false">개정 반영</button>
       </div>
     </div>
@@ -163,9 +163,9 @@ table.changes a { color: var(--accent); font-weight: 600; }
     var q = list[idx], ex = q.ex, pick = picks[q.id];
     var meta = el('div', 'meta');
     meta.appendChild(el('span', 'chip law', q.law));
-    meta.appendChild(el('span', null, q.no + '번'));
+    meta.appendChild(el('span', null, q.no + '번' + (ex && ex.status === 'check' ? ' (미완성)' : '')));
     if (!ex) meta.appendChild(el('span', 'chip none', '해설 준비 중'));
-    else if (ex.status === 'check') meta.appendChild(el('span', 'chip check', '확인 필요'));
+    else if (ex.status === 'check') meta.appendChild(el('span', 'chip check', '미완성'));
     else if (q.rev) meta.appendChild(el('span', 'chip rev', '최신 개정 반영'));
     card.appendChild(meta);
     card.appendChild(el('p', 'q', q.q));
@@ -196,7 +196,7 @@ table.changes a { color: var(--accent); font-weight: 600; }
     var right = pick === Number(q.answer);
     r.appendChild(el('p', 'verdict ' + (right ? 'ok' : 'bad'), (pick === 0 ? '정답은 ' : right ? '정답이에요. ' : '아쉬워요. 정답은 ') + (MARK[Number(q.answer) - 1] || q.answer) + (pick === 0 || !right ? '번이에요.' : '')));
     if (ex) {
-      if (ex.status === 'check' && ex.check_reason) r.appendChild(el('div', 'warnbox', '확인 필요 · ' + ex.check_reason));
+      if (ex.status === 'check' && ex.check_reason) r.appendChild(el('div', 'warnbox', '미완성 · ' + ex.check_reason));
       if (q.rev) {
         var rb = el('div', 'revbox');
         var head = el('p'); head.appendChild(el('strong', null, '최신 규정에 맞게 고친 문제 · ' + q.rev.change_type)); rb.appendChild(head);
@@ -240,18 +240,18 @@ table.changes a { color: var(--accent); font-weight: 600; }
     var sm = el('div', 'summary');
     sm.appendChild(el('span', 'chip rev', '수정 ' + rows.length + '문제'));
     Object.keys(types).forEach(function (t) { sm.appendChild(el('span', 'chip law', t + ' ' + types[t])); });
-    if (pending.length) sm.appendChild(el('span', 'chip check', '미해결 ' + pending.length + '문제'));
+    if (pending.length) sm.appendChild(el('span', 'chip check', '미완성 ' + pending.length + '문제'));
     card.appendChild(sm);
     var wrap = el('div', 'tablewrap'), t = el('table', 'changes'), th = el('tr');
     ['문항', '과목', '수정 유형', '무엇을 어떻게 고쳤나', '정답', '기준 문서'].forEach(function (h) { th.appendChild(el('th', null, h)); });
     var thead = el('thead'); thead.appendChild(th); t.appendChild(thead);
     var tb = el('tbody');
     rows.concat(pending).forEach(function (q) {
-      var tr = el('tr'), a = el('a', null, q.no + '번'); a.href = '#';
+      var tr = el('tr'), a = el('a', null, q.no + '번' + (q.rev ? '' : ' (미완성)')); a.href = '#';
       a.addEventListener('click', function (e) { e.preventDefault(); law = q.law; filter = q.rev ? 'rev' : 'check'; $('law').value = law; location.hash = ''; reset(q.id); });
       var c0 = el('td', 'num'); c0.appendChild(a); tr.appendChild(c0);
       tr.appendChild(el('td', null, q.law));
-      tr.appendChild(el('td', null, q.rev ? q.rev.change_type : '미해결(원문 확보 불가)'));
+      tr.appendChild(el('td', null, q.rev ? q.rev.change_type : '미완성(최신 원문 확보 불가)'));
       tr.appendChild(el('td', null, q.rev ? q.rev.change_summary : q.ex.check_reason));
       tr.appendChild(el('td', 'num', q.rev ? (MARK[Number(q.orig.answer) - 1] + ' → ' + MARK[Number(q.answer) - 1]) : MARK[Number(q.answer) - 1]));
       tr.appendChild(el('td', null, q.ex.source || ''));
