@@ -75,6 +75,7 @@ main .wrap { padding-block: 16px 110px; display: grid; gap: 14px; }
 .basis { display: grid; gap: 8px; }
 blockquote { margin: 0; padding: 10px 12px; background: var(--quote); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; font-size: 0.88rem; white-space: pre-wrap; }
 blockquote cite { display: block; font-style: normal; font-weight: 600; font-size: 0.78rem; color: var(--accent); margin-bottom: 4px; }
+.src { font-size: 0.78rem; color: var(--muted); }
 .showbtn { justify-self: start; font: inherit; font-size: 0.88rem; padding: 8px 14px; border: 1px dashed var(--line); border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
 .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .nav .wrap { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding-block: 10px; }
@@ -123,7 +124,8 @@ blockquote cite { display: block; font-style: normal; font-weight: 600; font-siz
 
   function applyFilter() {
     list = data.filter(function (q) {
-      if (law && q.law !== law) return false;
+      if (law.charAt(0) === '@') { if (q.kind !== law.slice(1)) return false; }
+      else if (law && q.law !== law) return false;
       if (filter === 'expl') return !!q.ex;
       if (filter === 'check') return q.ex && q.ex.status === 'check';
       return true;
@@ -178,6 +180,7 @@ blockquote cite { display: block; font-style: normal; font-weight: 600; font-siz
       if (ex.basis && ex.basis.length) {
         var bs = el('div', 'basis'); bs.appendChild(el('p', 'label', '근거 조항'));
         ex.basis.forEach(function (b) { var bq = el('blockquote'); bq.appendChild(el('cite', null, b.ref)); bq.appendChild(document.createTextNode(b.quote)); bs.appendChild(bq); });
+        if (ex.source) bs.appendChild(el('p', 'src', '기준 문서 · ' + ex.source));
         r.appendChild(bs);
       }
     } else {
@@ -211,13 +214,22 @@ blockquote cite { display: block; font-style: normal; font-weight: 600; font-siz
     data = d; picks = store.get('picks', {});
     var laws = [];
     data.forEach(function (q) { if (laws.indexOf(q.law) < 0) laws.push(q.law); });
-    var sel = $('law'); sel.appendChild(new Option('모든 과목 (' + laws.length + '개)', ''));
-    laws.forEach(function (l) {
-      var n = data.filter(function (q) { return q.law === l; }), e = n.filter(function (q) { return q.ex; }).length;
-      sel.appendChild(new Option(l + ' · ' + (e ? '해설 ' + e + '/' : '') + n.length + '문제', l));
+    var sel = $('law');
+    sel.appendChild(new Option('사규 전체', '@사규'));
+    sel.appendChild(new Option('법령 전체', '@법령'));
+    sel.appendChild(new Option('모든 과목', ''));
+    ['사규', '법령'].forEach(function (kind) {
+      var g = document.createElement('optgroup'); g.label = kind;
+      laws.forEach(function (l) {
+        var n = data.filter(function (q) { return q.law === l; });
+        if (!n.length || n[0].kind !== kind) return;
+        var e = n.filter(function (q) { return q.ex; }).length;
+        g.appendChild(new Option(l + ' · ' + (e ? '해설 ' + e + '/' : '') + n.length + '문제', l));
+      });
+      sel.appendChild(g);
     });
     var p = store.get('pos', {});
-    law = p.law || ''; filter = p.filter || 'expl'; sel.value = law;
+    law = p.law != null ? p.law : '@사규'; filter = p.filter || 'expl'; sel.value = law;
     reset(p.id);
   }).catch(function () {
     $('card').textContent = ''; $('card').appendChild(el('p', 'empty', '문제 데이터를 불러오지 못했어요. 페이지를 새로고침해 보세요.'));
