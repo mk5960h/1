@@ -11,11 +11,13 @@ import sys
 
 qpath, out, *paths = sys.argv[1:]
 questions = json.load(open(qpath, encoding='utf-8'))
-expl, revs = {}, {}
+expl, revs, dets = {}, {}, {}
 for p in paths:
     # "rev:<file>" = questions rewritten to match the current regulation
-    target = revs if p.startswith('rev:') else expl
-    for e in json.load(open(p[4:] if p.startswith('rev:') else p, encoding='utf-8')):
+    # "det:<file>" = per-choice explanations (choice_details) for every choice
+    kind = p[:3] if p[:4] in ('rev:', 'det:') else ''
+    target = {'rev': revs, 'det': dets}.get(kind, expl)
+    for e in json.load(open(p[4:] if kind else p, encoding='utf-8')):
         target[e['id']] = e
 
 NATIONAL = {  # 국가 법령 (나머지 과목은 LH 사규)
@@ -46,6 +48,11 @@ for q in questions:
         item['ex'] = {k: r.get(k) for k in ('explanation', 'choice_notes', 'basis', 'source')}
         item['ex'].update(status='revised', check_reason='')
         item['rev'] = {k: r.get(k) for k in ('change_type', 'change_summary', 'changed_parts')}
+    det = dets.get(q['id'])
+    if det and item.get('ex'):
+        item['ex']['choice_details'] = det['choice_details']
+        if det.get('flag'):
+            item['ex']['detail_flag'] = det['flag']
     data.append(item)
 
 with open(out, 'w', encoding='utf-8') as f:
@@ -53,6 +60,7 @@ with open(out, 'w', encoding='utf-8') as f:
 n_ex = sum(1 for d in data if 'ex' in d)
 n_check = sum(1 for d in data if d.get('ex', {}).get('status') == 'check')
 n_rev = sum(1 for d in data if 'rev' in d)
-print(f'{len(data)} questions, {n_ex} with explanations, {n_check} flagged for review, {n_rev} revised')
+n_det = sum(1 for d in data if d.get('ex', {}).get('choice_details'))
+print(f'{len(data)} questions, {n_ex} with explanations, {n_check} flagged for review, {n_rev} revised, {n_det} with per-choice details')
 if mismatched:
     print('answer key mismatch (explanation file vs bank):', ', '.join(mismatched))

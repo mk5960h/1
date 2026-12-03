@@ -76,6 +76,18 @@ main .wrap { padding-block: 16px 110px; display: grid; gap: 14px; }
 blockquote { margin: 0; padding: 10px 12px; background: var(--quote); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; font-size: 0.88rem; white-space: pre-wrap; }
 blockquote cite { display: block; font-style: normal; font-weight: 600; font-size: 0.78rem; color: var(--accent); margin-bottom: 4px; }
 .src { font-size: 0.78rem; color: var(--muted); }
+.choice.done { cursor: default; }
+.detail { grid-column: 2; display: grid; gap: 4px; margin-top: 2px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font-size: 0.72rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; }
+.tag.ans { background: var(--ok); color: var(--surface); }
+.tag.oth { background: var(--line); color: var(--muted); }
+.tag.tr { background: var(--ok-soft); color: var(--ok); }
+.tag.fl { background: var(--bad-soft); color: var(--bad); }
+.why { margin: 0; font-size: 0.86rem; line-height: 1.55; color: var(--ink); white-space: pre-wrap; }
+details.cite { font-size: 0.8rem; color: var(--muted); }
+details.cite summary { cursor: pointer; color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
+details.cite p { margin: 4px 0 0; padding: 8px 10px; background: var(--quote); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; white-space: pre-wrap; }
 .brand .count { margin-left: auto; }
 .tablink { font-size: 0.82rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
 .chip.rev { background: var(--accent); color: var(--surface); }
@@ -174,12 +186,29 @@ table.changes a { color: var(--accent); font-weight: 600; }
     var answered = pick != null;
     var ch = el('div', 'choices');
     q.choices.forEach(function (c, i) {
-      var b = el('button', 'choice'); b.type = 'button';
+      var b = el(answered ? 'div' : 'button', 'choice'); if (!answered) b.type = 'button';
       b.appendChild(el('span', null, MARK[i])); b.appendChild(el('span', null, c));
       if (answered) {
-        if (String(i + 1) === q.answer) b.classList.add('correct');
+        b.classList.add('done');
+        var keyed = String(i + 1) === q.answer;
+        if (keyed) b.classList.add('correct');
         else if (pick === i + 1) b.classList.add('wrong');
-        if (ex && ex.choice_notes && ex.choice_notes[i]) b.appendChild(el('span', 'note', ex.choice_notes[i].replace(/^[①②③④]\s*/, '')));
+        var dt = ex && ex.choice_details && ex.choice_details[i];
+        if (dt) {
+          var dv = el('div', 'detail'), tg = el('div', 'tags');
+          tg.appendChild(el('span', 'tag ' + (keyed ? 'ans' : 'oth'), keyed ? '정답' : '오답'));
+          tg.appendChild(el('span', 'tag ' + (dt.truth === '○' ? 'tr' : 'fl'), dt.truth === '○' ? '맞는 내용' : '틀린 내용'));
+          dv.appendChild(tg);
+          dv.appendChild(el('p', 'why', dt.reason));
+          if (dt.ref) {
+            var ci = el('details', 'cite'); ci.appendChild(el('summary', null, '근거 · ' + dt.ref));
+            if (dt.quote) ci.appendChild(el('p', null, dt.quote));
+            dv.appendChild(ci);
+          }
+          b.appendChild(dv);
+        } else if (ex && ex.choice_notes && ex.choice_notes[i]) {
+          b.appendChild(el('span', 'note', ex.choice_notes[i].replace(/^[①②③④]\s*/, '')));
+        }
       }
       b.addEventListener('click', function () { if (picks[q.id] == null) { picks[q.id] = i + 1; store.set('picks', picks); render(); } });
       ch.appendChild(b);
@@ -212,6 +241,7 @@ table.changes a { color: var(--accent); font-weight: 600; }
         r.appendChild(rb);
       }
       var d = el('div'); d.appendChild(el('p', 'label', '해설')); d.appendChild(el('p', null, ex.explanation)); r.appendChild(d);
+      if (ex.detail_flag) r.appendChild(el('div', 'warnbox', '참고 · ' + ex.detail_flag));
       if (ex.basis && ex.basis.length) {
         var bs = el('div', 'basis'); bs.appendChild(el('p', 'label', '근거 조항'));
         ex.basis.forEach(function (b) { var bq = el('blockquote'); bq.appendChild(el('cite', null, b.ref)); bq.appendChild(document.createTextNode(b.quote)); bs.appendChild(bq); });
