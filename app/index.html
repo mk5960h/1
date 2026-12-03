@@ -263,7 +263,7 @@ table.changes a { color: var(--accent); font-weight: 600; }
     document.querySelector('.nav').hidden = true; document.querySelector('.filters').hidden = true;
     $('tablink').textContent = '문제 풀기'; $('tablink').href = '#';
     var rows = data.filter(function (q) { return q.rev; });
-    var pending = data.filter(function (q) { return q.ex && q.ex.status === 'check' && q.kind === '사규'; });
+    var pending = data.filter(function (q) { return q.ex && q.ex.status === 'check'; });
     card.appendChild(el('h2', 'verdict', '개정 반영 수정 내역'));
     card.appendChild(el('p', 'lead', '작년 문제 중 현행 사규와 맞지 않던 문제를 최신 개정본 기준으로 고쳤어요. 근거는 모두 LH 공식 게시판의 현행 사규 원문이에요. 번호를 누르면 그 문제로 이동해요.'));
     var types = {}; rows.forEach(function (q) { types[q.rev.change_type] = (types[q.rev.change_type] || 0) + 1; });

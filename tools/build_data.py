@@ -53,6 +53,13 @@ for q in questions:
         item['ex']['choice_details'] = det['choice_details']
         if det.get('flag'):
             item['ex']['detail_flag'] = det['flag']
+        # The keyed choice must be the only one with its truth value; otherwise the
+        # question has no single answer under the regulation, so mark it 미완성.
+        truth = [c['truth'] for c in det['choice_details']]
+        k = int(item['answer']) - 1
+        if len(truth) == 4 and sum(1 for t in truth if t == truth[k]) != 1 and item['ex'].get('status') != 'check':
+            item['ex']['status'] = 'check'
+            item['ex']['check_reason'] = det.get('flag') or '정답 외에도 같은 판정의 보기가 있어 정답이 하나로 정해지지 않아요.'
     data.append(item)
 
 with open(out, 'w', encoding='utf-8') as f:
